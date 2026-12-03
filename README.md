@@ -16,6 +16,117 @@ Check [our Devices page](https://crosspointreader.com/devices) for the full list
 
 > If you're planning to buy an Xteink device, consider purchasing an **X3/X4 Developer Edition** through https://crosspointreader.com. CrossPoint receives a small share of each sale, helping fund development costs.
 
+## Changes in this fork
+
+The `feat/bdebooks-catalog` branch adds an English BDEBooks catalog to the Home
+menu and fixes excessive spacing between EPUB paragraphs. These changes build
+on upstream `develop` and use the repository's pinned FreeInk SDK.
+
+### Browse and download from BDEBooks
+
+Open **Home → BDEBooks**, choose one of 35 broad genres, and browse books in
+BDEBooks' popularity order. Select a book to see its title, author, and available
+description, then choose **Download**. The reader opens Wi-Fi selection when a
+connection is needed.
+
+- **English EPUBs:** catalog rows without an EPUB option are filtered out. A
+  website page containing only PDFs can therefore have no books to display;
+  continue with **Next Page** when it is available.
+- **Pagination:** **Next Page** and **Previous Page** move through results while
+  preserving the website's popularity order. Back returns from the catalog to
+  the genre list, and from the genre list to Home.
+- **Downloads:** books are saved under `/Books/BDEBooks` as
+  `<asset-id> - <sanitized-title>.epub` and become available in Library.
+- **Replacement and failures:** downloads use a hidden staging file. A new
+  copy replaces an existing book only after basic EPUB checks pass. Successful
+  replacement invalidates that book's reading cache and refreshes the Library
+  index. Failed or cancelled transfers remove their temporary output.
+- **Controls:** the connector reuses the catalog screens for progress,
+  Back cancellation, and Retry after a failed request. Button navigation and
+  touch row selection use the existing UI components.
+
+The connector parses BDEBooks HTML directly on the reader and uses the site's
+EPUB download form. It needs no companion server. The genre list is a built-in
+snapshot, and website markup or download-form changes may require a firmware
+update. Search, PDF downloads, other catalog languages, login, and JavaScript
+execution are outside this version's scope.
+
+To keep catalog RAM bounded, HTML is streamed to temporary SD files capped at
+512 KiB each, and the parser retains at most eight books at a time. Moving
+between those local windows reparses the cached page; crossing a website page
+fetches another response. The activity releases its temporary files and network
+resources through the shared catalog lifecycle. It adds no worker task,
+framebuffer, persistent setting, SDK modification, or library dependency.
+See [the connector documentation](docs/bdebooks.md) for the website contract,
+memory budget, and maintenance details.
+
+### Home menu layout
+
+Adding BDEBooks can make Home longer than the available screen area, especially
+when an optional menu entry such as Plugins is enabled. Home now shows a bounded
+window of menu rows above the button hints and changes that window as the
+selection moves. Drawing and touch hit testing share the same visible row
+layout. The cover-grid Home also includes a BDEBooks tab.
+
+### EPUB paragraph spacing
+
+Previously, the layout engine added a paragraph's bottom margin to the next
+paragraph's top margin. Adjacent positive text-block margins now use the larger
+margin, reducing excessive gaps without discarding the book's spacing rules.
+Padding and deliberate line breaks remain separate. Margin tracking resets at
+page and non-text boundaries, including images, rules, tables, and bordered
+blocks; padded containers and list items keep their spacing boundaries.
+
+**Extra Paragraph Spacing** still adds half a line when enabled. Turn it off for
+tighter spacing; the book's own margins and padding still apply when
+**Embedded Style** is enabled. **Paragraph Indentation** remains a separate
+setting. The fix keeps one previous-margin value in the parser and adds no heap
+allocations.
+
+Section cache version **78** invalidates older completed and partial page
+layouts, so reopening an existing book rebuilds its pages. Book metadata and
+saved reading progress are retained, although page counts can change. See
+[the cache format notes](docs/file-formats.md#version-78).
+
+### Build and install this branch
+
+Use the [documented development environment](docs/contributing/getting-started.md)
+and select the profile for your reader:
+
+| Reader | Build command | Application image |
+| --- | --- | --- |
+| Xteink X3 / X4 | `pio run -e default` | `.pio/build/default/firmware.bin` |
+| Xteink X4 Pro | `pio run -e x4pro` | `.pio/build/x4pro/firmware.bin` |
+
+For a reader already running CrossPoint with the SD updater, copy the matching
+application image to the SD card as `firmware.bin`, then select it under
+**Settings → System → SD Card Firmware Update**. When copying through the X4
+Pro's **USB Drive** mode, safely eject the drive on the computer and leave USB
+Drive mode before opening the updater. Keep the reader powered while it updates.
+
+### Verification of these changes
+
+- **Host tests:** all 9 `BdeBooksTest` cases and all 154 tests in
+  `ChapterHtmlSlimParserTest` passed. Coverage includes streamed HTML, EPUB
+  filtering, pagination validation, download-form selection, margin overlap,
+  padding, list items, explicit breaks, page breaks, and incremental layout.
+- **Simulator:** catalog paging, details, downloads, Retry, invalid EPUB
+  replacement, Home menu overflow, and X4 Pro row taps were checked. Paragraph
+  layout was checked in all four orientations. Old completed-cache and
+  partial-cache version markers were rejected and rebuilt.
+- **Website integration:** captured popularity pages parsed successfully, and
+  a live public-domain *Dracula* download passed the EPUB and ZIP checks.
+- **Builds:** the X3/X4 `default` and X4 Pro `x4pro` firmware profiles, plus native
+  X4 and X4 Pro simulator builds, passed.
+
+Physical-device verification is still required before opening a PR. Check
+download cancellation during a slow transfer, repeated Wi-Fi/download cycles,
+free heap and largest blocks, remapped controls, and return navigation. For the
+spacing fix, back up progress, reopen an affected EPUB, and check paragraph gaps,
+scene breaks, position restoration, and all four reading orientations. Simulator
+results do not establish ESP32 heap behavior or physical input timing; the
+[connector verification guide](docs/bdebooks.md#verification) gives the full plan.
+
 ## What can CrossPoint do?
 
 - **Reader engine**: EPUB 2/3 rendering with embedded-style option, image handling, hyphenation, kerning, adaptive table layouts, native CJK ruby annotations, chapter navigation, footnotes, bookmarks, dictionary lookups ([StarDict](docs/dictionary.md)), go-to-percent, auto page turn, orientation control, focus reading, KOReader progress sync and more.
