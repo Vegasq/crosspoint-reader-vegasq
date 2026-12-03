@@ -687,3 +687,9 @@ STR_TAPS_AND_GESTURES: "Taps and gestures"
 STR_PAGE_TURN_LONG_PRESS: "Page turn long press"
 
 STR_POWER_DOUBLE_CLICK: "Double click"
+
+STR_BDEBOOKS: "BDEBooks"
+STR_BDEBOOKS_POPULAR: "EPUBs by popularity"
+STR_BDEBOOKS_EMPTY: "No EPUBs on this page."
+STR_BDEBOOKS_CHANGED: "BDEBooks page format changed or EPUB unavailable"
+STR_BDEBOOKS_INVALID_EPUB: "The server did not return a valid EPUB"

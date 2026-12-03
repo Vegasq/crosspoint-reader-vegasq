@@ -126,6 +126,24 @@ The Browse Files screen acts as a file and folder browser. The full path to the 
 * **Delete Files or Folders:** Hold and release **Confirm** to delete the selected file or folder. You will be given an option to either confirm or cancel. Multiple files can be selected for deletion in a single operation.
 * **Rename or Move:** Files can be renamed or moved to a different folder from within the browse screen.
 
+#### BDEBooks
+
+The Home menu changes pages as you move the selection when all entries do not
+fit above the button hints.
+
+**BDEBooks** on Home opens an English book catalog. Choose a genre to see EPUBs
+in the website's popularity order, then select a book to view its details and
+choose **Download**. The reader asks for Wi-Fi when needed. **Next Page** and
+**Previous Page** move through the results; Back returns to genres.
+
+Downloads are saved in `/Books/BDEBooks` and appear in Library. An existing
+copy is replaced only after the new download passes basic EPUB checks. Back
+cancels an active transfer. A failed request offers Retry; Back leaves the
+error screen. Some website pages contain only PDFs: use Next Page when available.
+If the website blocks the reader or changes its page format, browsing may fail
+until access is restored or the firmware connector is updated. The genre list
+is built into the firmware; it does not update automatically.
+
 ### 3.4 Library Screen
 
 The Library indexes up to 4,096 supported books on the SD card and shows their titles and authors without requiring you to remember their folders. Its three tabs provide different views. An arrow beside the active tab shows the sort direction:

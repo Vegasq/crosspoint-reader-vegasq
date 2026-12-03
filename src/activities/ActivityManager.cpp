@@ -18,6 +18,7 @@
 #include "SdCardFontSystem.h"
 #include "boot_sleep/BootActivity.h"
 #include "boot_sleep/SleepActivity.h"
+#include "browser/BdeBooksActivity.h"
 #include "browser/OpdsBookBrowserActivity.h"
 #include "components/HeaderBackTapTarget.h"
 #include "components/UiAppHelpers.h"
@@ -333,6 +334,15 @@ void ActivityManager::goToBrowser() {
   }
 }
 
+void ActivityManager::goToBdeBooks() {
+  auto activity = makeUniqueNoThrow<BdeBooksActivity>(renderer, mappedInput);
+  if (!activity) {
+    LOG_ERR("ACT", "OOM: BDEBooks activity (%u bytes)", unsigned(sizeof(BdeBooksActivity)));
+    return;
+  }
+  replaceActivity(std::move(activity));
+}
+
 void ActivityManager::goToPlugins() {
   replaceActivity(std::make_unique<PluginCatalogActivity>(renderer, mappedInput, /*rootMode=*/true));
 }
@@ -380,6 +390,8 @@ void ActivityManager::goHome(HomeMenuItem initialMenuItem, bool cleanInitialRefr
       initialMenuItem = HomeMenuItem::LIBRARY;
     } else if (activityName == "PluginCatalog") {
       initialMenuItem = HomeMenuItem::PLUGINS;
+    } else if (activityName == "BDEBooks") {
+      initialMenuItem = HomeMenuItem::BDEBOOKS;
     } else if (activityName == "OpdsBookBrowser") {
       initialMenuItem = HomeMenuItem::OPDS_BROWSER;
     } else if (activityName == "CrossPointWebServer") {
