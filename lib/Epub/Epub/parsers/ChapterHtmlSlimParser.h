@@ -53,6 +53,8 @@ class ChapterHtmlSlimParser {
   std::string rubyTextBuffer;
   std::unique_ptr<Page> currentPage = nullptr;
   int16_t currentPageNextY = 0;
+  // Bottom margin already included in Y, available to collapse with the next text block.
+  int16_t previousBlockMarginBottom = 0;
   int fontId;
   float lineCompression;
   bool extraParagraphSpacing;

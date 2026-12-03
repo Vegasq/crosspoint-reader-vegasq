@@ -90,6 +90,14 @@ if (parsedSize != fileSize) {
 
 ## `section.bin`
 
+### Version 78
+
+Version 78 keeps the binary layout and rebuilds completed and partial section
+caches for corrected paragraph spacing. Adjacent positive text-block margins
+use the larger margin instead of their sum. Padding and the optional extra
+half-line of paragraph spacing remain additive. Book metadata and saved reading
+progress are kept; page counts can change.
+
 ### Version 77
 
 The header gains a `publisherFonts` byte after `wordSpacingPercent` (0 off, 1 ignore

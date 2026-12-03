@@ -717,6 +717,131 @@ TEST_F(ChapterTightSpacingTest, TightTableLinesStayTogetherAndInsidePage) {
   }
 }
 
+TEST_F(ChapterBlockDecorationTest, AdjacentParagraphMarginsUseTheLargerMargin) {
+  parser.extraParagraphSpacing = true;
+  open("p", "margin: 24px 0; padding-bottom: 3px");
+  text("First");
+  close("p");
+  open("p", "margin-top: 18px; margin-bottom: 6px; padding-top: 5px");
+  text("Second");
+  close("p");
+  open("p", "margin-top: 12px");
+  text("Third");
+  close("p");
+
+  const auto lines = elementsWithTag(TAG_PageLine);
+  ASSERT_EQ(lines.size(), 3u);
+  EXPECT_EQ(lines[0]->yPos, 24);
+  const int lineHeight = renderer.getLineHeight(0);
+  EXPECT_EQ(lines[1]->yPos - lines[0]->yPos, lineHeight + 24 + 3 + 5 + lineHeight / 2);
+  EXPECT_EQ(lines[2]->yPos - lines[1]->yPos, lineHeight + 12 + lineHeight / 2);
+}
+
+TEST_F(ChapterBlockDecorationTest, ParagraphMarginsCollapseWithExtraSpacingDisabled) {
+  for (const char* word : {"First", "Second"}) {
+    open("p", "margin: 1em 0");
+    text(word);
+    close("p");
+  }
+  const auto lines = elementsWithTag(TAG_PageLine);
+  ASSERT_EQ(lines.size(), 2u);
+  EXPECT_EQ(lines[1]->yPos - lines[0]->yPos, renderer.getLineHeight(0) + renderer.getFontAscenderSize(0));
+}
+
+TEST_F(ChapterBlockDecorationTest, ContainerTopPaddingSeparatesParagraphMargins) {
+  open("p", "margin-bottom: 24px");
+  text("Before");
+  close("p");
+  open("div", "padding-top: 8px");
+  open("p", "margin: 18px 0");
+  text("Inside");
+  close("p");
+  close("div");
+  const auto lines = elementsWithTag(TAG_PageLine);
+  ASSERT_EQ(lines.size(), 2u);
+  EXPECT_EQ(lines[1]->yPos - lines[0]->yPos, 16 + 24 + 8 + 18);
+}
+
+TEST_F(ChapterBlockDecorationTest, ListItemPaddingSeparatesParagraphMargins) {
+  open("ul", "margin: 0; padding: 0");
+  open("li", "margin-bottom: 24px");
+  text("Before");
+  close("li");
+  open("li", "padding-top: 8px");
+  open("p", "margin-top: 18px");
+  text("Inside");
+  close("p");
+  close("li");
+  close("ul");
+  const auto lines = elementsWithTag(TAG_PageLine);
+  ASSERT_EQ(lines.size(), 2u);
+  EXPECT_EQ(lines[1]->yPos - lines[0]->yPos, 16 + 24 + 8 + 18);
+}
+
+TEST_F(ChapterBlockDecorationTest, BlankBreakSeparatesParagraphMargins) {
+  open("p", "margin-bottom: 24px");
+  text("Before");
+  close("p");
+  open("br", nullptr);
+  close("br");
+  open("p", "margin-top: 18px");
+  text("After");
+  close("p");
+  const auto lines = elementsWithTag(TAG_PageLine);
+  ASSERT_EQ(lines.size(), 2u);
+  EXPECT_EQ(lines[1]->yPos - lines[0]->yPos, 16 + 24 + 16 + 18);
+}
+
+TEST_F(ChapterBlockDecorationTest, PageBreakSeparatesParagraphMargins) {
+  open("p", "margin-bottom: 24px; page-break-after: always");
+  text("Before");
+  close("p");
+  open("p", "margin-top: 18px");
+  text("After");
+  close("p");
+  ASSERT_EQ(pages.size(), 1u);
+  ASSERT_NE(parser.currentPage, nullptr);
+  ASSERT_EQ(parser.currentPage->elements.size(), 1u);
+  EXPECT_EQ(parser.currentPage->elements[0]->yPos, 18);
+}
+
+TEST_F(ChapterBlockDecorationTest, RuleSeparatesParagraphMargins) {
+  open("p", "margin-bottom: 24px");
+  text("Before");
+  close("p");
+  open("hr", "margin: 1px 0");
+  close("hr");
+  open("p", "margin-top: 18px");
+  text("After");
+  close("p");
+  const auto lines = elementsWithTag(TAG_PageLine);
+  const auto rules = elementsWithTag(TAG_PageHorizontalRule);
+  ASSERT_EQ(lines.size(), 2u);
+  ASSERT_EQ(rules.size(), 1u);
+  EXPECT_EQ(rules[0]->yPos - lines[0]->yPos, 16 + 24 + 1);
+  EXPECT_EQ(lines[1]->yPos - rules[0]->yPos, 2 + 1 + 18);
+}
+
+TEST_F(ChapterBlockDecorationTest, MarginCollapseSurvivesSoftFlush) {
+  open("p", "margin-bottom: 24px");
+  text("Before");
+  close("p");
+  open("p", "margin-top: 18px; margin-bottom: 6px");
+  text(words(80));
+  parser.makePages(false);
+  ASSERT_GT(parser.wordsExtractedInBlock, 0);
+  text(words(20));
+  close("p");
+  open("p", "margin-top: 12px");
+  text("After");
+  close("p");
+  const auto lines = elementsWithTag(TAG_PageLine);
+  ASSERT_GT(lines.size(), 3u);
+  EXPECT_EQ(lines[1]->yPos - lines[0]->yPos, 16 + 24);
+  for (size_t i = 2; i + 1 < lines.size(); ++i) EXPECT_EQ(lines[i]->yPos - lines[i - 1]->yPos, 16);
+  EXPECT_EQ(lines.back()->yPos - lines[lines.size() - 2]->yPos, 16 + 12);
+}
+
 TEST_F(ChapterBlockDecorationTest, RepeatedSectionBreaksEachAddOneLine) {
   for (int breaks = 1; breaks <= 3; ++breaks) {
     open("p", "margin-top: 1px");

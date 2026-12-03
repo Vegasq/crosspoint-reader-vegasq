@@ -474,6 +474,7 @@ void ChapterHtmlSlimParser::flushPendingAnchor() {
 }
 
 void ChapterHtmlSlimParser::emitCurrentPage() {
+  previousBlockMarginBottom = 0;
   // Open boxes are sliced at the page break and continue on the next page.
   for (BoxScope& box : boxScopes) {
     emitBoxSegment(box, false);
@@ -513,6 +514,7 @@ void ChapterHtmlSlimParser::openBoxScope(BlockStyle& ownStyle, const CssStyle& c
   if (currentTextBlock && !currentTextBlock->isEmpty() && !listItemBulletOnly) {
     startNewTextBlock(blockStyleStack.back().withoutTop().withoutBottom());
   }
+  previousBlockMarginBottom = 0;
 
   BoxScope box;
   box.depth = depth;
@@ -547,6 +549,7 @@ void ChapterHtmlSlimParser::openBoxScope(BlockStyle& ownStyle, const CssStyle& c
 }
 
 void ChapterHtmlSlimParser::closeBoxScope() {
+  previousBlockMarginBottom = 0;
   BoxScope box = boxScopes.back();
   boxScopes.pop_back();
   if (box.top < 0 && !box.continued) {
@@ -683,7 +686,9 @@ void ChapterHtmlSlimParser::layoutCurrentBlock(const bool includeLastLine) {
   const auto applyTopSpacing = [this, &topSpacingApplied]() {
     if (topSpacingApplied) return;
     const auto& style = currentTextBlock->getBlockStyle();
-    if (style.marginTop > 0) currentPageNextY += style.marginTop;
+    // Adjacent positive text-block margins overlap; padding and reader spacing remain additive.
+    currentPageNextY += std::max<int>(0, style.marginTop - previousBlockMarginBottom);
+    previousBlockMarginBottom = 0;
     if (style.paddingTop > 0) currentPageNextY += style.paddingTop;
     topSpacingApplied = true;
   };
@@ -906,6 +911,7 @@ void ChapterHtmlSlimParser::breakTextLine(const BlockStyle& style) {
     currentPageNextY = static_cast<int16_t>(std::min<int>(viewportHeight, currentPageNextY + lineHeight));
   }
   startNewTextBlock(style, false);
+  previousBlockMarginBottom = 0;
   if (currentTextBlock && (hasText || effectivePreserveWhitespace)) currentTextBlock->suppressFirstLineIndent();
 }
 
@@ -925,6 +931,7 @@ void ChapterHtmlSlimParser::startNewTextBlock(const BlockStyle& blockStyle, cons
       // open. Merge those into the new style so the first child in a container inherits
       // the container's vertical spacing.
       const auto style = currentTextBlock->getBlockStyle();
+      if (style.paddingTop > 0 || style.paddingBottom > 0) previousBlockMarginBottom = 0;
       currentTextBlock->setBlockStyle(style.getCombinedBlockStyle(blockStyle, BlockStyle::CombineAxis::Vertical));
       inlineSize = InlineSizeState{};
 
@@ -937,6 +944,7 @@ void ChapterHtmlSlimParser::startNewTextBlock(const BlockStyle& blockStyle, cons
     // the bullet to its own line. The bullet stays inline with the child's text.
     if (listItemBulletOnly) {
       const auto style = currentTextBlock->getBlockStyle();
+      if (style.paddingTop > 0 || style.paddingBottom > 0) previousBlockMarginBottom = 0;
       currentTextBlock->setBlockStyle(style.getCombinedBlockStyle(blockStyle, BlockStyle::CombineAxis::Vertical));
       listItemBulletOnly = false;
       flushPendingAnchor();
@@ -978,6 +986,7 @@ void ChapterHtmlSlimParser::emitHorizontalRule(const BlockStyle& blockStyle) {
     const BlockStyle parentBlockStyle = currentTextBlock->getBlockStyle();
     startNewTextBlock(parentBlockStyle);
   }
+  previousBlockMarginBottom = 0;
 
   if (!currentPage) {
     currentPage.reset(new (std::nothrow) Page());
@@ -1652,6 +1661,7 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
     self->inlineSize = InlineSizeState{};
     self->dropCap.firstLetterPending = false;
     self->pushBlockTextStyleEntry(cssStyle);
+    self->previousBlockMarginBottom = 0;
     self->tableDepth = 1;
     self->insideTableCell = false;
     self->tableRowStacked = false;
@@ -1983,6 +1993,7 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
                   self->startNewTextBlock(parentBlockStyle);
                 }
 
+                self->previousBlockMarginBottom = 0;
                 // Apply vertical margins from the container to the image.
                 // Top margin lives on the empty text block (deposited via vertical merge
                 // in startNewTextBlock). Bottom margin was stripped by withoutBottom() for
@@ -3030,6 +3041,7 @@ bool ChapterHtmlSlimParser::detectBodyFont() {
 
 bool ChapterHtmlSlimParser::beginParse() {
   stopRequested = false;
+  previousBlockMarginBottom = 0;
   htmlEnded_ = false;
   bodyFontFamily = 0;
   bodyFontDetected = false;
@@ -3478,6 +3490,7 @@ void ChapterHtmlSlimParser::makePages(const bool includeLastLine, const bool par
     if (blockStyle.marginBottom > 0) {
       currentPageNextY += blockStyle.marginBottom;
     }
+    previousBlockMarginBottom = tableDepth == 0 ? std::max<int16_t>(0, blockStyle.marginBottom) : 0;
     if (blockStyle.paddingBottom > 0) {
       currentPageNextY += blockStyle.paddingBottom;
     }

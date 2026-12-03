@@ -320,8 +320,10 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
 
 - **Extra Paragraph Spacing**: Set how to handle paragraph breaks:
   
-  - "ON" - Vertical space will be added between paragraphs in Reading Mode
-  - "OFF" - Paragraphs will not have vertical space added, but will have first-line indentation
+  - "ON" - Adds half a line of space between paragraphs in Reading Mode.
+  - "OFF" - Adds no extra space. With Embedded Style enabled, the book's own margins and padding still apply. Adjacent text paragraphs use the larger of their facing margins.
+
+  Paragraph indentation is controlled separately by **Paragraph Indentation**.
 
 - **Dictionary**: Select the StarDict dictionary used for word lookups while reading, or "None" to disable lookups. *(Only shown when at least one dictionary folder exists under `/dictionaries/` on the SD card — see [docs/dictionary.md](docs/dictionary.md) for setup and usage.)*
 
